@@ -26,8 +26,23 @@ import usePostStore from "../../store/postStore";
 import useUserProfileStore from "../../store/userProfileStore";
 import { useLocation } from "react-router-dom";
 import { addDoc, arrayUnion, collection, doc, updateDoc } from "firebase/firestore";
-import { firestore, storage } from "../../firebase/firebase";
-import { getDownloadURL, ref, uploadString } from "firebase/storage";
+import { firestore } from "../../firebase/firebase";
+
+const compressImage = (dataUrl, maxWidth = 800) => {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.src = dataUrl;
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, maxWidth / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+  });
+};
 
 const CreatePost = () => {
 	const { isOpen, onOpen, onClose } = useDisclosure();
@@ -120,6 +135,7 @@ const CreatePost = () => {
 };
 
 export default CreatePost;
+
 function useCreatePost() {
   const showToast = useShowToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -142,25 +158,22 @@ function useCreatePost() {
     }
 
     setIsLoading(true);
-    const newPost = {
-      caption: caption,
-      likes: [],
-      comments: [],
-      createdAt: Date.now(),
-      createdBy: authUser.uid,
-    };
-
     try {
+      const compressedImageURL = await compressImage(selectedFile, 800);
+
+      const newPost = {
+        caption: caption,
+        likes: [],
+        comments: [],
+        createdAt: Date.now(),
+        createdBy: authUser.uid,
+        imageURL: compressedImageURL,
+      };
+
       const postDocRef = await addDoc(collection(firestore, "posts"), newPost);
       const userDocRef = doc(firestore, "users", authUser.uid);
-      const imageRef = ref(storage, `posts/${postDocRef.id}`);
 
       await updateDoc(userDocRef, { posts: arrayUnion(postDocRef.id) });
-      await uploadString(imageRef, selectedFile, "data_url");
-      const downloadURL = await getDownloadURL(imageRef);
-
-      await updateDoc(postDocRef, { imageURL: downloadURL });
-      newPost.imageURL = downloadURL;
 
       if (userProfile && userProfile.uid === authUser.uid) {
         createPost({ ...newPost, id: postDocRef.id });
@@ -180,6 +193,3 @@ function useCreatePost() {
 
   return { isLoading, handleCreatePost };
 }
-
-
-
