@@ -3,19 +3,13 @@ import useFollowUser from "../../hooks/useFollowUser";
 import useAuthStore from "../../store/authStore";
 import { Link } from "react-router-dom";
 
-const SuggestedUser = ({ user, setUser }) => {
-	const { isFollowing, isUpdating, handleFollowUser } = useFollowUser(user.uid);
+const SuggestedUser = ({ user }) => {
+	const { isFollowing, isRequested, isUpdating, handleFollowUser } = useFollowUser(user?.uid);
 	const authUser = useAuthStore((state) => state.user);
 
-	const onFollowUser = async () => {
-		await handleFollowUser(); 
-		setUser({
-			...user,
-			followers: isFollowing
-				? user.followers.filter((follower) => follower.uid !== authUser.uid)
-				: [...user.followers, authUser],
-		});
-	};
+	if (!user) return null;
+
+	const followersCount = Array.isArray(user.followers) ? user.followers.length : 0;
 
 	return (
 		<Flex justifyContent={"space-between"} alignItems={"center"} w={"full"}>
@@ -23,14 +17,14 @@ const SuggestedUser = ({ user, setUser }) => {
 				<Link to={`/${user.username}`}>
 					<Avatar src={user.profilePicURL} size={"md"} />
 				</Link>
-				<VStack spacing={2} alignItems={"flex-start"}>
+				<VStack spacing={1} alignItems={"flex-start"}>
 					<Link to={`/${user.username}`}>
 						<Box fontSize={12} fontWeight={"bold"}>
-							{user.fullName}
+							{user.username}
 						</Box>
 					</Link>
 					<Box fontSize={11} color={"gray.500"}>
-						{user.followers.length} followers
+						{followersCount} followers
 					</Box>
 				</VStack>
 			</Flex>
@@ -41,13 +35,13 @@ const SuggestedUser = ({ user, setUser }) => {
 					p={0}
 					h={"max-content"}
 					fontWeight={"medium"}
-					color={"blue.400"}
+					color={isRequested ? "gray.400" : "blue.400"}
 					cursor={"pointer"}
 					_hover={{ color: "white" }}
-					onClick={onFollowUser}
+					onClick={handleFollowUser}
 					isLoading={isUpdating}
 				>
-					{isFollowing ? "Unfollow" : "Follow"}
+					{isFollowing ? "Unfollow" : isRequested ? "Requested" : "Follow"}
 				</Button>
 			)}
 		</Flex>
