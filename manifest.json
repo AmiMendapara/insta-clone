@@ -1,6 +1,6 @@
 {
-  "name": "Insta-Clone",
-  "short_name": "InstaClone",
+  "name": "AmiSphere",
+  "short_name": "AmiSphere",
   "description": "Social Media Web App with Reels, Stories, Chat & Video Calls",
   "start_url": "/insta-clone/",
   "scope": "/insta-clone/",
